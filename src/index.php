@@ -23,17 +23,35 @@ if ($username === '') {
     exit;
 }
 
-// Intentionally vulnerable to SQL injection for AppSec training lab
-$query = "SELECT id, username, role FROM users WHERE username = '$username'";
-$result = $conn->query($query);
+// Use parameterized prepared statement to prevent SQL injection
+$stmt = $conn->prepare("SELECT id, username, role FROM users WHERE username = ?");
+if (!$stmt) {
+    http_response_code(500);
+    echo json_encode([
+        'error' => 'Query preparation failed'
+    ]);
+    $conn->close();
+    exit;
+}
 
+$stmt->bind_param("s", $username);
+if (!$stmt->execute()) {
+    http_response_code(500);
+    echo json_encode([
+        'error' => 'Query execution failed'
+    ]);
+    $stmt->close();
+    $conn->close();
+    exit;
+}
+
+$result = $stmt->get_result();
 if (!$result) {
     http_response_code(500);
     echo json_encode([
-        'error' => 'Query execution failed',
-        'executed_query' => $query,
-        'details' => $conn->error
+        'error' => 'Failed to retrieve query results'
     ]);
+    $stmt->close();
     $conn->close();
     exit;
 }
@@ -44,8 +62,8 @@ while ($row = $result->fetch_assoc()) {
 }
 
 echo json_encode([
-    'executed_query' => $query,
     'data' => $data
 ]);
 
+$stmt->close();
 $conn->close();
