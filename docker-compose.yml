@@ -1,0 +1,28 @@
+services:
+  api:
+    image: php:8.2-apache
+    container_name: appsec-api
+    ports:
+      - "8080:80"
+    volumes:
+      - ./src:/var/www/html
+    command: bash -c "docker-php-ext-install mysqli && apache2-foreground"
+    depends_on:
+      - db
+    networks:
+      - app-net
+
+  db:
+    image: mysql:8.0
+    container_name: appsec-db
+    environment:
+      - MYSQL_ROOT_PASSWORD=rootpassword123
+      - MYSQL_DATABASE=appsec_lab
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - app-net
+
+networks:
+  app-net:
+    driver: bridge
